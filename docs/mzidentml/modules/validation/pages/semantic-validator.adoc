@@ -36,10 +36,6 @@ provides two Java jars:
 
 Both need Java 11 or later. Everything else they need is bundled in the jar.
 
-NOTE: The validator used to live in the `validator/` directory of the mzIdentML
-repository. That copy is obsolete; only a README pointing to the new repository
-remains.
-
 == Graphical User Interface
 
 Start the desktop application by double-clicking the GUI jar, or from a terminal:

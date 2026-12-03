@@ -9,27 +9,8 @@ Use the https://github.com/HUPO-PSI/mzIdentML/issues[issue tracker] to report
 errors in the specification, schema, or documentation, or to propose changes to
 the format.
 
-== Editing the Documentation
-
-This documentation site is built with https://antora.org[Antora] from AsciiDoc
-sources in the https://github.com/HUPO-PSI/mzIdentML[mzIdentML repository].
-
-* Narrative pages live under `docs/mzidentml/modules/<module>/pages/`.
-* The specification and crosslinking extension are standalone AsciiDoc documents
-  under `docs/mzidentml/modules/developers/pages/` (`specification.adoc`, which
-  includes `_model-in-xml-schema.adoc`, and `crosslinking.adoc`). They are
-  pages of this site and also the sources of the downloadable PDF/DOCX.
-* Preview your changes locally with `scripts/build-site.sh --serve` and open
-  http://localhost:8080.
-
-Every page of the version in development has an *Edit this page* link (top of
-the page) that points at the corresponding source file on GitHub. Released
-versions are fixed, so their pages have no such link: propose changes against
-the version in development.
-
 == Proposing Format Changes
 
 Substantive changes to the format follow the
 https://www.psidev.info/page/hupo-psi-standards-process[HUPO-PSI standards process].
-Open an issue to start the discussion before submitting a pull request that
-modifies the schema or specification.
+(Open an issue to start the discussion first.)

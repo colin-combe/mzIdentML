@@ -1,19 +1,18 @@
 = Libraries
 :page-aliases: implementations.adoc
+:page-editable: true
 
-To work with mzIdentML in code, use an existing library rather than parsing the
-XML by hand. The libraries below are available for several languages. For
+To work with mzIdentML in code it is best to use an existing library. For
 end-user software that reads or writes mzIdentML, see
 xref:users:index.adoc[Tools Supporting mzIdentML].
 
 [NOTE]
 ====
-*Requesting changes or additions:* if your library is missing or a row is
-inaccurate, the easiest way to fix it is the *Edit* button at the top of this
-page. It opens the page source on GitHub, where you can make the change and
-propose it as a pull request (GitHub will create a fork for you if needed).
-Alternatively, https://github.com/HUPO-PSI/mzIdentML/issues[open an issue]
-describing the change.
+Support details change as libraries are released, check each library's own documentation
+for its current mzIdentML support.
+
+*Requesting changes or additions:* if a library is missing or a row is inaccurate, please {page-edit-url}[request changes through GitHub] or
+https://github.com/HUPO-PSI/mzIdentML/issues[open an issue] describing the change.
 ====
 
 [cols="2,3,2,5,3",options="header"]
@@ -23,10 +22,9 @@ describing the change.
 | Java
 | https://github.com/PRIDE-Utilities/jmzidentml[jmzIdentML]
 | Read, write
-| Supports 1.1, 1.2
-  and 1.3. Maps the schema to Java objects via JAXB and supports indexed,
+| Maps the schema to Java objects via JAXB and supports indexed,
   on-demand access to large files.
-| No license stated in the https://github.com/PRIDE-Utilities/jmzIdentML[repository]
+|
 
 | Java
 | https://github.com/PRIDE-Utilities/ms-data-core-api[ms-data-core-api]
@@ -46,8 +44,7 @@ describing the change.
 | Write
 | A declarative writer for mzIdentML (and mzML) by Joshua Klein, with a
   built-in controlled vocabulary manager
-  (https://doi.org/10.1074/mcp.RP118.001070[Klein & Zaia, 2019]). Writes 1.1.0,
-  1.1.1 or 1.2.0 (the default).
+  (https://doi.org/10.1074/mcp.RP118.001070[Klein & Zaia, 2019]).
 | https://github.com/mobiusklein/psims/blob/master/LICENSE[Apache-2.0]
 
 | R
@@ -60,13 +57,13 @@ describing the change.
 | R
 | https://bioconductor.org/packages/mzID[mzID] (Bioconductor)
 | Read
-| Parses mzIdentML 1.1 into R objects and flattens it to a data frame.
+| Parses mzIdentML into R objects and flattens it to a data frame.
 | https://bioconductor.org/packages/mzID[GPL-2.0-or-later]
 
 | C#
 | http://proteowizard.sourceforge.net/[ProteoWizard]
 | Read, write
-| Reads mzIdentML and writes 1.1.0; also reads and writes pepXML. ProteoWizard
+| ProteoWizard
   moved from C++ to C# in October 2026; mzR bundles a subset of the older C++
   code.
 | https://github.com/ProteoWizard/pwiz/blob/master/LICENSE[Apache-2.0]
@@ -74,8 +71,7 @@ describing the change.
 | C++ / Python
 | https://openms.de/[OpenMS] (`MzIdentMLFile`)
 | Read, write
-| Available from C++ and from Python via pyOpenMS. From release 3.6.0, writes
-  1.3.0 and reads 1.1, 1.2 and 1.3.
+| Available in C++ and Python via pyOpenMS.
 | https://github.com/OpenMS/OpenMS/blob/develop/LICENSE[BSD-3-Clause]
 |===
 

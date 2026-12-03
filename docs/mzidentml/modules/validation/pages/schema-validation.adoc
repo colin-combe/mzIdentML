@@ -1,14 +1,12 @@
 = Schema Validation
 
 Schema validation checks that a file is well-formed XML and matches the mzIdentML
-XML schema (XSD) for its version. It does not check controlled-vocabulary terms or
-the consistency of the contents; for that, see
-xref:semantic-validator.adoc[Semantic Validator].
+XML schema (XSD) for its version.
 
 == Get the Schema
 
 Each version of mzIdentML has its own schema. They are in the
-https://github.com/HUPO-PSI/mzIdentML/tree/master/schema[`schema/` directory] of
+https://github.com/HUPO-PSI/mzIdentML/tree/master/schema[`schema/`] directory of
 the mzIdentML repository, named `mzIdentML<version>.xsd`, e.g.
 `mzIdentML1.3.0.xsd`. See xref:developers:schema.adoc[Schema] for more about
 the schema itself.

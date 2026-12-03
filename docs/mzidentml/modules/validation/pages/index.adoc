@@ -1,7 +1,7 @@
 = Validation
 
 Validating an mzIdentML file confirms that it conforms to the standard before you
-share it, submit it to a repository, or load it into another tool. There are two
+share it, submit it to a repository, or load it into another tool. There are three
 kinds of validation:
 
 xref:schema-validation.adoc[Schema validation]:: Checks that the file is
@@ -12,9 +12,11 @@ xref:semantic-validator.adoc[Semantic validation]:: Checks what the schema canno
   the required controlled-vocabulary (CV) terms are present and correctly used,
   and that the contents of the file are consistent. The semantic validator
   can run the schema validation as part of this.
+xref:peaklist-references.adoc[Peaklist references]:: Checks that the spectra the
+  file refers to can be found in the peak list files it names. Any tool that reads all the spectra, and throws an error if any are not fund, can check this.
 
-A valid mzIdentML file passes both. Check the schema first, XSD errors are easier
-to act on.
+A valid mzIdentML file passes all three of these checks. Check the schema
+first, XSD errors are easier to act on.
 
 == Reporting Problems
 
