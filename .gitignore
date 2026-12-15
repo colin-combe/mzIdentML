@@ -27,3 +27,5 @@
 # scripts/gen-docs.sh in CI (scripts/prepare-versions.sh) and by
 # scripts/build-site.sh. They are never committed.
 /docs/mzidentml/modules/developers/partials/changes/
+# A feature branch's own changes pages, written by scripts/gen-docs.sh --branch.
+/docs/mzidentml/modules/developers/pages/changes/this-branch*.adoc

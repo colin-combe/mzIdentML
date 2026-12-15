@@ -21,11 +21,24 @@
 # (specification.adoc, _model-in-xml-schema.adoc, crosslinking.adoc).
 # No copy of an old specification is stored: each version is read from git.
 # A version X is read from
-#   1. this checkout (working tree, uncommitted edits included), if its
-#      docs/mzidentml/antora.yml declares version X (e.g. v1.3.1-dev declares
-#      1.3.1 with prerelease -dev);
+#   1. this checkout (working tree, uncommitted edits included), if it is
+#      version X: the X.Y.Z its branch name starts with (v1.3.1, v1.3.1-dev and
+#      v1.3.1-dev-minoccurs-fix are all 1.3.1), or, on a branch not named so,
+#      the version its docs/mzidentml/antora.yml declares;
 #   2. otherwise the branch vX (local refs/heads/vX, else refs/remotes/origin/vX).
 # So once 1.3.1 is released, v1.3.2-dev still compares v1.3.0 with v1.3.1.
+#
+# With --branch BASE (prepare-versions.sh passes it on a feature branch such
+# as v1.3.1-dev-minoccurs-fix, with BASE v1.3.1-dev), it also shows what this
+# branch changes: the documents where this branch left BASE (git merge-base
+# BASE HEAD) compared with this working tree, so changes made on BASE since
+# then are not shown, as in a pull request. It writes the pages
+#   changes/this-branch.adoc                  summary
+#   changes/this-branch-specification.adoc    tracked
+#   changes/this-branch-crosslinking.adoc     tracked
+# and their partials in partials/changes/this-branch/; none is committed (see
+# .gitignore). The developers nav lists them when the antora.yml attribute
+# this-branch-base is set (prepare-versions.sh sets it to BASE).
 #
 # How: both versions of specification.adoc and crosslinking.adoc are rendered
 # to HTML with Asciidoctor (Docker image, as in build-spec-docs.sh) and compared
@@ -42,7 +55,7 @@
 # Environment: PYTHON, a Python 3 with lxml to run spec-diff.py (default: the
 # first of python3 and /usr/bin/python3 that has lxml).
 #
-# Usage: scripts/gen-docs.sh
+# Usage: scripts/gen-docs.sh [--branch BASE]
 
 set -euo pipefail
 
@@ -60,6 +73,14 @@ ASCIIDOCTOR_IMAGE="asciidoctor/docker-asciidoctor:1"
 # Source page (without .adoc) and its name in the summary.
 DOCS=("specification:Specification" "crosslinking:Crosslinking extension")
 
+BASE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --branch) BASE="${2:?--branch needs a branch name}"; shift 2 ;;
+    *) echo "Usage: $0 [--branch BASE]" >&2; exit 2 ;;
+  esac
+done
+
 antora_attr() {
   sed -n "s/^ *$1: *//p" "${ANTORA_YML}" | head -1 | tr -d "'\""
 }
@@ -72,7 +93,9 @@ mapfile -t PAIRS < <(
     [ -n "${from}" ] && [ -n "${to}" ] && echo "${from} ${to}"
   done | sort -u
 )
-if [ "${#PAIRS[@]}" -eq 0 ]; then
+# This branch's changes pages are written anew below, or not at all.
+rm -f "${CHANGES_PAGES}"/this-branch*.adoc
+if [ "${#PAIRS[@]}" -eq 0 ] && [ -z "${BASE}" ]; then
   echo "gen-docs.sh: no changes pages in ${CHANGES_PAGES}; nothing to generate."
   exit 0
 fi
@@ -94,17 +117,40 @@ if [ -z "${py}" ]; then
   exit 1
 fi
 
-THIS_VERSION="$(sed -n "s/^version: *//p" "${ANTORA_YML}" | tr -d "'\"")"
+# This checkout's version: from the branch name, not antora.yml, which CI may
+# rewrite to the full branch name (e.g. 1.3.1-dev) before this runs.
+THIS_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+if [[ "${THIS_BRANCH}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-.*)?$ ]]; then
+  THIS_VERSION="${BASH_REMATCH[1]}"
+else
+  THIS_VERSION="$(sed -n "s/^version: *//p" "${ANTORA_YML}" | tr -d "'\"")"
+fi
 COMMIT="$(antora_attr commit-hash)"
 BUILD_DATE="$(antora_attr build-date)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
 
-# Copy the specification sources of version $1 into folder $2; print where from.
+# Copy the specification sources of commit $1 into folder $2.
+export_ref() {
+  # Strip the folder path, leaving the documents at the top of $2.
+  if git cat-file -e "$1:${SOURCES_REL}" 2> /dev/null; then
+    git archive "$1" "${SOURCES_REL}" | tar -x -C "$2" --strip-components=2
+  else
+    git archive "$1" "${OLD_SOURCES_REL}" | tar -x -C "$2" --strip-components=5
+  fi
+}
+
+# Copy the specification sources of $1 into folder $2; print where from.
+# $1 is a version (see above), "." for this working tree, or @COMMIT.
 export_version() {
   local version="$1" dest="$2" ref
   mkdir -p "${dest}"
-  if [ "${version}" = "${THIS_VERSION}" ]; then
+  if [ "${version:0:1}" = @ ]; then
+    export_ref "${version:1}" "${dest}"
+    echo "\`$(git rev-parse --short "${version:1}")\`, where this branch left it"
+    return
+  fi
+  if [ "${version}" = . ] || [ "${version}" = "${THIS_VERSION}" ]; then
     cp "${ROOT}/${SOURCES_REL}"/*.adoc "${dest}/"
     local branch dirty=""
     branch="$(git rev-parse --abbrev-ref HEAD)"
@@ -114,12 +160,7 @@ export_version() {
   fi
   for ref in "refs/heads/v${version}" "refs/remotes/origin/v${version}"; do
     if git rev-parse --verify --quiet "${ref}^{commit}" > /dev/null; then
-      # Strip the folder path, leaving the documents at the top of ${dest}.
-      if git cat-file -e "${ref}:${SOURCES_REL}" 2> /dev/null; then
-        git archive "${ref}" "${SOURCES_REL}" | tar -x -C "${dest}" --strip-components=2
-      else
-        git archive "${ref}" "${OLD_SOURCES_REL}" | tar -x -C "${dest}" --strip-components=5
-      fi
+      export_ref "${ref}" "${dest}"
       echo "\`v${version}\` at \`$(git rev-parse --short "${ref}")\`"
       return
     fi
@@ -128,13 +169,69 @@ export_version() {
   return 1
 }
 
-for pair in "${PAIRS[@]}"; do
+# Write the pages of this branch's changes (see --branch above).
+write_branch_pages() {
+  local intro="branch \`${THIS_BRANCH}\` since it left \`${BASE}\`"
+  cat > "${CHANGES_PAGES}/this-branch.adoc" <<ADOC
+= Changes in Branch ${THIS_BRANCH}
+
+This page lists every change to the specification documents made on ${intro}: the main text of the xref:specification.adoc[specification], its xref:specification.adoc#model-in-xml-schema[Model in XML Schema] section, and the xref:crosslinking.adoc[crosslinking extension].
+Changes made on \`${BASE}\` since then are not shown.
+Each entry links to the changed section in a copy of the document with all changes marked, like tracked changes in a word processor:
+xref:changes/this-branch-specification.adoc[specification] and xref:changes/this-branch-crosslinking.adoc[crosslinking extension].
+
+Text [.chg-ins]#inserted# and text [.chg-del]#deleted# on this branch are marked as shown.
+The list is generated when the site is built, by comparing the rendered documents.
+Section numbers that only shifted are not counted as changes.
+
+include::partial\$changes/this-branch/summary.adoc[]
+ADOC
+  local doc page title
+  for doc in "specification:Specification" "crosslinking:Crosslinking Extension"; do
+    page="${doc%%:*}"
+    title="${doc#*:}"
+    cat > "${CHANGES_PAGES}/this-branch-${page}.adoc" <<ADOC
+= ${title}: Changes in Branch ${THIS_BRANCH}
+
+[.chg-legend]
+****
+The xref:${page}.adoc[${title,,}] of ${intro}, with every change marked: text [.chg-ins]#inserted# and text [.chg-del]#deleted#.
+Added and removed sections, table rows and blocks are highlighted as a whole.
+For a list of the changes, see xref:changes/this-branch.adoc[Changes in Branch ${THIS_BRANCH}].
+****
+
+++++
+include::partial\$changes/this-branch/${page}.html[]
+++++
+ADOC
+  done
+}
+
+# Each job: <name> <from label> <from> <to label> <to>, with <from> and <to>
+# as export_version takes them.
+JOBS=()
+for pair in ${PAIRS[@]+"${PAIRS[@]}"}; do
   read -r from to <<< "${pair}"
-  name="${from}-to-${to}"
+  JOBS+=("${from}-to-${to} ${from} ${from} ${to} ${to}")
+done
+if [ -n "${BASE}" ]; then
+  base_ref=""
+  for ref in "refs/heads/${BASE}" "refs/remotes/origin/${BASE}"; do
+    if git rev-parse --verify --quiet "${ref}^{commit}" > /dev/null; then base_ref="${ref}"; break; fi
+  done
+  [ -n "${base_ref}" ] || { echo "ERROR: --branch ${BASE}: no such branch (local or origin)" >&2; exit 1; }
+  fork="$(git merge-base "${base_ref}" HEAD)" ||
+    { echo "ERROR: --branch ${BASE}: no common history with this branch" >&2; exit 1; }
+  JOBS+=("this-branch ${BASE} @${fork} ${THIS_BRANCH} .")
+  write_branch_pages
+fi
+
+for job in "${JOBS[@]}"; do
+  read -r name from from_spec to to_spec <<< "${job}"
   echo "==> Changes ${from} → ${to}"
   work="${TMP}/${name}"
-  from_src="$(export_version "${from}" "${work}/old")"
-  to_src="$(export_version "${to}" "${work}/new")"
+  from_src="$(export_version "${from_spec}" "${work}/old")"
+  to_src="$(export_version "${to_spec}" "${work}/new")"
   echo "    ${from}: ${from_src}"
   echo "    ${to}: ${to_src}"
 
