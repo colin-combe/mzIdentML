@@ -270,7 +270,7 @@ Finally, in the <<support-for-de-novo-sequencing-approaches>> (“Support for de
 [[handling-updates-to-the-controlled-vocabulary]]
 ==== Handling updates to the controlled vocabulary
 
-In brief, when a new term is required, the file producers must contact the CV working group _via_ e-mail (http://psidev-ms-vocab@lists.sourceforge.net[psidev-ms-vocab@lists.sourceforge.net]) and request the new term.
+In brief, when a new term is required, the file producers must request the new term by opening an issue at the PSI-MS CV GitHub repository (https://github.com/HUPO-PSI/psi-ms-CV/issues).
 It is anticipated that problems may arise if a consumer of the file encounters a new CV term and they are not working from the latest version of the CV file.
 It has been decided that rather than aim for a workaround to this issue, it can be expected that data file consumers must ensure that the OBO file is up-to-date.
 
